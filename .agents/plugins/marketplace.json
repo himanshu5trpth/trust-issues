@@ -1,0 +1,17 @@
+{
+  "name": "trust-issues-marketplace",
+  "owner": {
+    "name": "Himanshu Tripathi"
+  },
+  "plugins": [
+    {
+      "name": "trust-issues",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "description": "Trust evidence, not confident voices. Exact Beta credible intervals, version-boundary resets, and Jøsang clone discounting.",
+      "version": "0.1.0"
+    }
+  ]
+}

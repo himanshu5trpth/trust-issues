@@ -1,0 +1,14 @@
+{
+  "name": "trust-issues",
+  "version": "0.1.0",
+  "description": "Trust evidence, not confident voices. Neurosymbolic reliability calibration, Beta credible intervals, and Jøsang lineage correlation discounting.",
+  "author": {
+    "name": "Himanshu Tripathi"
+  },
+  "repository": "https://github.com/himanshu5trpth/trust-issues",
+  "license": "MIT",
+  "skills": [
+    "./skills/trust",
+    "./skills/trust-issues"
+  ]
+}

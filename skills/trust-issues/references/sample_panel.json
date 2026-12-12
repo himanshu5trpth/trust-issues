@@ -1,0 +1,28 @@
+{
+  "agents": [
+    {
+      "agent_id": "fast-oracle",
+      "agent_version": "0.2",
+      "tool_version": "1.1",
+      "base_family": "frontier-gpt",
+      "data_lineage": ["web-corpus-2025", "synth-code-v3"],
+      "prompt_lineage": ["cot-confident-v1"]
+    },
+    {
+      "agent_id": "gpt-clone-a",
+      "agent_version": "1.0",
+      "tool_version": "1.0",
+      "base_family": "frontier-gpt",
+      "data_lineage": ["web-corpus-2025", "synth-code-v3"],
+      "prompt_lineage": ["cot-confident-v1"]
+    },
+    {
+      "agent_id": "local-skeptic",
+      "agent_version": "1.0",
+      "tool_version": "2.0",
+      "base_family": "qwen-local-ast",
+      "data_lineage": ["curated-formal-proofs"],
+      "prompt_lineage": ["skeptic-rubric-v1"]
+    }
+  ]
+}

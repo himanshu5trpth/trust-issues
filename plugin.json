@@ -1,0 +1,33 @@
+{
+  "name": "trust-issues",
+  "version": "0.1.0",
+  "description": "Trust evidence, not confident voices. Neurosymbolic agent reliability ledger, exact Beta credible intervals, Jøsang lineage correlation discounting, and risk-weighted verification routing.",
+  "author": {
+    "name": "Himanshu Tripathi",
+    "url": "https://github.com/himanshu5trpth"
+  },
+  "homepage": "https://github.com/himanshu5trpth/trust-issues",
+  "repository": "https://github.com/himanshu5trpth/trust-issues",
+  "license": "MIT",
+  "keywords": [
+    "neurosymbolic-ai",
+    "trust-calibration",
+    "provenance",
+    "selective-prediction",
+    "mcp",
+    "json-ld"
+  ],
+  "skills": [
+    "./skills/trust",
+    "./skills/trust-issues"
+  ],
+  "mcpServers": {
+    "trust-issues": {
+      "command": "python",
+      "args": ["-m", "trust_issues", "mcp"],
+      "env": {
+        "PYTHONPATH": "src"
+      }
+    }
+  }
+}

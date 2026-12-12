@@ -1,0 +1,23 @@
+{
+  "prior_alpha": 1.0,
+  "prior_beta": 2.0,
+  "tiers": {
+    "AUTO_ACCEPT_LOW_RISK": {
+      "allowed_risk": ["low"],
+      "min_lower_95": 0.72,
+      "min_effective_n": 8.0,
+      "max_brier_score": 0.12,
+      "bypass_hard_policy": false
+    },
+    "SINGLE_VERIFIER": {
+      "min_lower_95": 0.65,
+      "max_ci_width": 0.35
+    },
+    "INDEPENDENT_CROSS_FAMILY_AUDIT": {
+      "triggers": ["cold_start", "wide_ci", "clone_collapse", "self_report_only", "high_risk_calibrated"]
+    },
+    "HUMAN_GATE": {
+      "triggers": ["critical_risk", "high_risk_uncalibrated"]
+    }
+  }
+}

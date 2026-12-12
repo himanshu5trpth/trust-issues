@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trust-issues"
+version = "0.1.0"
+description = "Neurosymbolic agent reliability calibration, lineage correlation discounting, and verification routing."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+authors = [
+    {name = "Himanshu Tripathi"}
+]
+keywords = ["neurosymbolic", "trust-calibration", "provenance", "mcp", "agent-skills"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pillow>=10.0"]
+
+[project.scripts]
+trust = "trust_issues.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

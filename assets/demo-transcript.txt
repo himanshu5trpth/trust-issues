@@ -1,0 +1,112 @@
+$ trust --no-color doctor
+Trust Issues v0.1.0 — Doctor Check
+  Python      : 3.11.18 (stdlib-only core)
+  Ledger DB   : .trust_issues\trust_ledger.db (exists=False)
+  Policy      : Read-only default, path containment active
+  Verdict     : Ready. Show me the receipts.
+
+$ trust --no-color demo
+=== Trust Issues — Demo Audit Dossier ===
+Generated: 2026-12-11T23:31:18Z | Seed: 42 | Agents: 5
+
+Skeptical Alerts:
+  ! Clone inflation detected: 4 raw agents collapse to 2.22 effective independent votes.
+  ! Overconfident voice: fast-oracle@0.2 (code-fix) overclaims by +0.24 (Brier=0.281).
+  ! Overconfident voice: fast-oracle@0.2 (statistical-claim) overclaims by +0.54 (Brier=0.528).
+  ! Overconfident voice: gpt-clone-a@1.0 (statistical-claim) overclaims by +0.45 (Brier=0.453).
+  ! Overconfident voice: gpt-clone-b@1.0 (statistical-claim) overclaims by +0.43 (Brier=0.435).
+  ! 1 version-boundary reset(s) enforced; old trust was not inherited.
+
+1. Beta Reliability & Calibration Ledger
+Agent@Ver              Task                 Mean 95% CI            Ver/Self   Brier    Bias
+-------------------------------------------------------------------------------------------
+fast-oracle@0.1        code-fix            0.672 [0.398, 0.893]        10/0   0.174  +0.120
+fast-oracle@0.2        code-fix            0.543 [0.230, 0.838]         6/0   0.281  +0.243
+fast-oracle@0.2        statistical-claim   0.367 [0.092, 0.706]         5/4   0.528  +0.535
+gpt-clone-a@1.0        statistical-claim   0.422 [0.112, 0.774]         4/0   0.453  +0.450
+gpt-clone-b@1.0        statistical-claim   0.422 [0.112, 0.774]         4/0   0.435  +0.430
+local-skeptic@1.0      code-fix            0.869 [0.706, 0.971]        25/0   0.042  -0.053
+local-skeptic@1.0      statistical-claim   0.711 [0.456, 0.908]        12/0   0.135  +0.025
+
+2. Source Family Tree & Jøsang Correlation Discounting
+Raw panel votes: 4 -> Effective independent votes: 2.22 (clone inflation: 1.80x)
+  - cluster-1: [fast-oracle, gpt-clone-a, gpt-clone-b] | raw=3, eff=1.22, discount=0.41
+  - cluster-2: [local-skeptic] | raw=1, eff=1.00, discount=1.00
+
+3. Risk-Weighted Verification Routing
+  * fast-oracle@0.2 [code-fix | risk=low] -> INDEPENDENT_CROSS_FAMILY_AUDIT
+      rule=POLICY_ALLOWS_TIER_EVALUATION | Cold start or wide uncertainty (lower_95=0.230, verified_n=6); cross-family audit required.
+  * fast-oracle@0.2 [statistical-claim | risk=high] -> INDEPENDENT_CROSS_FAMILY_AUDIT
+      rule=CLONE_CORRELATION_COLLAPSE | Panel of 3 agents collapsed to 1.22 effective votes due to shared lineage.
+  * gpt-clone-a@1.0 [statistical-claim | risk=high] -> HUMAN_GATE
+      rule=HARD_POLICY_HIGH_RISK | Hard policy 'HARD_POLICY_HIGH_RISK' blocks auto-accept; lower_95=0.112 routes to HUMAN_GATE.
+  * gpt-clone-b@1.0 [statistical-claim | risk=high] -> HUMAN_GATE
+      rule=HARD_POLICY_HIGH_RISK | Hard policy 'HARD_POLICY_HIGH_RISK' blocks auto-accept; lower_95=0.112 routes to HUMAN_GATE.
+  * local-skeptic@1.0 [code-fix | risk=low] -> SINGLE_VERIFIER
+      rule=POLICY_ALLOWS_TIER_EVALUATION | Moderate reliability (lower_95=0.706, CI width=0.264); single independent verifier suffices.
+  * local-skeptic@1.0 [statistical-claim | risk=high] -> HUMAN_GATE
+      rule=HARD_POLICY_HIGH_RISK | Hard policy 'HARD_POLICY_HIGH_RISK' blocks auto-accept; lower_95=0.456 routes to HUMAN_GATE.
+
+4. Version-Boundary Resets
+  - fast-oracle: 0.1#1.0 -> 0.2#1.1 (Version boundary crossed; prior trust reset to conservative Beta prior.)
+
+$ trust --no-color lineage --agents fast-oracle,gpt-clone-a,gpt-clone-b,local-skeptic
+{
+  "agents": [
+    "fast-oracle",
+    "gpt-clone-a",
+    "gpt-clone-b",
+    "local-skeptic"
+  ],
+  "pairwise_rho": {
+    "fast-oracle<->gpt-clone-a": 1.0,
+    "fast-oracle<->gpt-clone-b": 0.6,
+    "fast-oracle<->local-skeptic": 0.0,
+    "gpt-clone-a<->gpt-clone-b": 0.6,
+    "gpt-clone-a<->local-skeptic": 0.0,
+    "gpt-clone-b<->local-skeptic": 0.0
+  },
+  "clusters": [
+    {
+      "cluster_id": "cluster-1",
+      "members": [
+        "fast-oracle",
+        "gpt-clone-a",
+        "gpt-clone-b"
+      ],
+      "shared_ancestors": [
+        "data:synth-code-v3",
+        "data:web-corpus-2025",
+        "family:frontier-gpt"
+      ],
+      "mean_correlation": 0.7333,
+      "raw_votes": 3,
+      "effective_independent_votes": 1.2237,
+      "josang_discount_factor": 0.4079
+    },
+    {
+      "cluster_id": "cluster-2",
+      "members": [
+        "local-skeptic"
+      ],
+      "shared_ancestors": [
+        "data:curated-formal-proofs",
+        "family:qwen-local-ast",
+        "prompt:skeptic-rubric-v1"
+      ],
+      "mean_correlation": 1.0,
+      "raw_votes": 1,
+      "effective_independent_votes": 1.0,
+      "josang_discount_factor": 1.0
+    }
+  ],
+  "raw_vote_count": 4,
+  "effective_independent_votes": 2.2237,
+  "clone_inflation_ratio": 1.7988,
+  "agent_discounts": {
+    "fast-oracle": 0.3846,
+    "gpt-clone-a": 0.3846,
+    "gpt-clone-b": 0.4545,
+    "local-skeptic": 1.0
+  }
+}
