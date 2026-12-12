@@ -32,6 +32,10 @@ class AgentSpec:
     prompt_lineage: tuple[str, ...] = field(default_factory=tuple)
     weight_hash: str = ""
     notes: str = ""
+    # SHA-256 digest of the tool binary/script bundle, as declared by a
+    # tool-digest manifest. Empty means "not declared"; a change between two
+    # non-empty values (like a weight_hash change) is a version boundary.
+    tool_hash: str = ""
 
     def key(self, task_category: str) -> str:
         return f"{self.agent_id}@{self.agent_version}#{self.tool_version}::{task_category}"
@@ -51,6 +55,12 @@ class AgentSpec:
         d["data_lineage"] = list(self.data_lineage)
         d["prompt_lineage"] = list(self.prompt_lineage)
         return d
+
+
+# Manifest loaders (see trust_issues.registry) materialize model-card and
+# tool-digest manifests as AgentSpec records; AgentProfile is the public name
+# for that loaded profile record.
+AgentProfile = AgentSpec
 
 
 @dataclass(frozen=True)

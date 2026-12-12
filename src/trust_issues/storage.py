@@ -67,6 +67,7 @@ class SQLiteTrustStore:
                     prompt_lineage TEXT NOT NULL,
                     weight_hash TEXT NOT NULL,
                     notes TEXT NOT NULL,
+                    tool_hash TEXT NOT NULL DEFAULT '',
                     PRIMARY KEY (agent_id, agent_version, tool_version)
                 )
                 """
@@ -90,6 +91,17 @@ class SQLiteTrustStore:
                 )
                 """
             )
+            # Migrations for ledgers created before tool_hash / reset exclusions existed.
+            agent_cols = {row[1] for row in conn.execute("PRAGMA table_info(agents)")}
+            if "tool_hash" not in agent_cols:
+                conn.execute("ALTER TABLE agents ADD COLUMN tool_hash TEXT NOT NULL DEFAULT ''")
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS invalidated_records (
+                    record_id TEXT PRIMARY KEY
+                )
+                """
+            )
             conn.commit()
 
     def save_engine(self, engine: TrustLedgerEngine) -> None:
@@ -98,8 +110,8 @@ class SQLiteTrustStore:
                 conn.execute(
                     """
                     INSERT OR REPLACE INTO agents
-                    (agent_id, agent_version, tool_version, base_family, data_lineage, prompt_lineage, weight_hash, notes)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (agent_id, agent_version, tool_version, base_family, data_lineage, prompt_lineage, weight_hash, notes, tool_hash)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         spec.agent_id,
@@ -110,6 +122,7 @@ class SQLiteTrustStore:
                         json.dumps(list(spec.prompt_lineage)),
                         spec.weight_hash,
                         spec.notes,
+                        spec.tool_hash,
                     ),
                 )
             for rec in engine.records:
@@ -136,13 +149,17 @@ class SQLiteTrustStore:
                         rec.notes,
                     ),
                 )
+            conn.executemany(
+                "INSERT OR IGNORE INTO invalidated_records (record_id) VALUES (?)",
+                [(rid,) for rid in engine.invalidated_record_ids],
+            )
             conn.commit()
 
     def load_engine(self, seed: int = 42) -> TrustLedgerEngine:
         engine = TrustLedgerEngine(seed=seed)
         with closing(self._connect()) as conn:
             rows = conn.execute(
-                "SELECT agent_id, agent_version, tool_version, base_family, data_lineage, prompt_lineage, weight_hash, notes FROM agents"
+                "SELECT agent_id, agent_version, tool_version, base_family, data_lineage, prompt_lineage, weight_hash, notes, tool_hash FROM agents"
             ).fetchall()
             for row in rows:
                 engine.register(
@@ -155,6 +172,7 @@ class SQLiteTrustStore:
                         prompt_lineage=tuple(json.loads(row[5])),
                         weight_hash=row[6],
                         notes=row[7],
+                        tool_hash=row[8] or "",
                     )
                 )
             rec_rows = conn.execute(
@@ -178,4 +196,7 @@ class SQLiteTrustStore:
                         notes=row[12],
                     )
                 )
+            engine.restore_invalidated_record_ids(
+                r[0] for r in conn.execute("SELECT record_id FROM invalidated_records").fetchall()
+            )
         return engine
