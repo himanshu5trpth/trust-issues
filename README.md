@@ -121,6 +121,7 @@ Subcommands:
 - `demo`: Run the deterministic multi-agent fixture (`--seed`).
 - `inspect`: Inspect registered agent versions, record counts, and version resets.
 - `register`: Register an `(AgentVersion, ToolVersion)` with upstream lineage tags.
+- `load`: Load YAML/JSON model-card and tool-digest manifests (files or a registry directory) into `AgentProfile` records. Declared weight/tool SHA-256 hashes are validated, and a changed hash triggers the same cold-start Beta prior reset as a version bump.
 - `record`: Log a `verified` outcome or `self_report` into the ledger.
 - `score`: Compute exact Beta 95% credible intervals, Brier score, and ECE.
 - `lineage`: Build the provenance hypergraph and compute Jøsang clone discounts.

@@ -35,6 +35,15 @@ DEFAULT_PRIOR_ALPHA = 1.0
 DEFAULT_PRIOR_BETA = 2.0
 
 
+def _norm_hash(value: str) -> str:
+    """Normalize a declared digest for equality checks: trim, lowercase, drop
+    an optional ``sha256:`` prefix. Empty means "not declared"."""
+    digest = (value or "").strip().lower()
+    if digest.startswith("sha256:"):
+        digest = digest[len("sha256:") :].strip()
+    return digest
+
+
 def _betacf(a: float, b: float, x: float) -> float:
     """Continued fraction for incomplete beta function using modified Lentz's method."""
     max_iter = 200
@@ -155,6 +164,13 @@ class TrustLedgerEngine:
         self._agents: dict[tuple[str, str, str], AgentSpec] = {}
         self._agent_latest_version: dict[str, tuple[str, str]] = {}
         self._version_resets: list[dict[str, str]] = []
+        # Records invalidated by a hash-only boundary reset (same version
+        # strings, new weight/tool hash). They belong to the previous
+        # incarnation and must not leak into the cold-start posterior.
+        # Version-string boundaries need no such list: scoring already filters
+        # by (agent_version, tool_version). Persisted by storage.py so the
+        # reset survives a ledger reload.
+        self._invalidated_record_ids: set[str] = set()
         self._records: list[OutcomeRecord] = []
 
     @property
@@ -169,13 +185,39 @@ class TrustLedgerEngine:
     def version_resets(self) -> list[dict[str, str]]:
         return list(self._version_resets)
 
+    @property
+    def invalidated_record_ids(self) -> list[str]:
+        return sorted(self._invalidated_record_ids)
+
+    def restore_invalidated_record_ids(self, record_ids: Iterable[str]) -> None:
+        """Re-apply persisted hash-reset exclusions after a ledger reload."""
+        self._invalidated_record_ids.update(record_ids)
+
     def register(self, spec: AgentSpec) -> tuple[AgentSpec, bool]:
-        """Register an agent/tool version. Returns (spec, version_reset_triggered)."""
+        """Register an agent/tool version. Returns (spec, version_reset_triggered).
+
+        A reset fires when the agent/tool version changes OR when the declared
+        weight hash or tool hash changes between two non-empty values (a hash
+        appearing for the first time, or disappearing, is not a change). On
+        reset, outcomes recorded under the previous incarnation stop counting,
+        so scoring restarts from the cold-start Beta prior.
+        """
         key = (spec.agent_id, spec.agent_version, spec.tool_version)
         prev = self._agent_latest_version.get(spec.agent_id)
-        reset_triggered = False
+        prev_spec = self._agents.get((spec.agent_id, prev[0], prev[1])) if prev else None
+        reasons: list[str] = []
         if prev is not None and prev != (spec.agent_version, spec.tool_version):
-            reset_triggered = True
+            reasons.append("Version boundary crossed")
+        if prev_spec is not None:
+            for label, old, new in (
+                ("weight hash", _norm_hash(prev_spec.weight_hash), _norm_hash(spec.weight_hash)),
+                ("tool hash", _norm_hash(prev_spec.tool_hash), _norm_hash(spec.tool_hash)),
+            ):
+                if old and new and old != new:
+                    reasons.append(f"{label} changed")
+        reset_triggered = bool(reasons)
+        if reset_triggered:
+            assert prev is not None  # reasons only accumulate once a previous spec exists
             self._version_resets.append(
                 {
                     "agent_id": spec.agent_id,
@@ -183,9 +225,17 @@ class TrustLedgerEngine:
                     "from_tool_version": prev[1],
                     "to_agent_version": spec.agent_version,
                     "to_tool_version": spec.tool_version,
-                    "reason": "Version boundary crossed; prior trust reset to conservative Beta prior.",
+                    "from_weight_hash": prev_spec.weight_hash if prev_spec else "",
+                    "to_weight_hash": spec.weight_hash,
+                    "from_tool_hash": prev_spec.tool_hash if prev_spec else "",
+                    "to_tool_hash": spec.tool_hash,
+                    "reason": "; ".join(reasons) + "; prior trust reset to conservative Beta prior.",
                 }
             )
+            if prev == (spec.agent_version, spec.tool_version):
+                self._invalidated_record_ids.update(
+                    r.record_id for r in self._records if (r.agent_id, r.agent_version, r.tool_version) == key
+                )
         self._agents[key] = spec
         self._agent_latest_version[spec.agent_id] = (spec.agent_version, spec.tool_version)
         return spec, reset_triggered
@@ -227,6 +277,8 @@ class TrustLedgerEngine:
 
         out = []
         for r in self._records:
+            if r.record_id in self._invalidated_record_ids:
+                continue
             if r.agent_id != agent_id:
                 continue
             if agent_version is not None and r.agent_version != agent_version:

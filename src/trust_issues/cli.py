@@ -20,6 +20,7 @@ from .models import (
     OutcomeRecord,
 )
 from .policy import ActionIntent, ensure_path_contained
+from .registry import ManifestError, register_manifests
 from .reports import render_summary
 from .storage import SQLiteTrustStore, to_jsonld
 
@@ -100,6 +101,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_reg.add_argument("--family", required=True, help="Base model or symbolic family.")
     p_reg.add_argument("--data", default="", help="Comma-separated data lineage tags.")
     p_reg.add_argument("--prompt", default="", help="Comma-separated prompt lineage tags.")
+    p_reg.add_argument("--weight-hash", default="", help="Model weight SHA-256 digest.")
+    p_reg.add_argument("--tool-hash", default="", help="Tool bundle SHA-256 digest.")
+
+    p_load = sub.add_parser("load", parents=[common_sub], help="Load YAML/JSON model-card or tool-digest manifests into the ledger.")
+    p_load.add_argument("paths", nargs="+", type=Path, help="Manifest files (.json/.yaml/.yml) or registry directories.")
 
     p_rec = sub.add_parser("record", parents=[common_sub], help="Record a verified outcome or unverified self-report.")
     p_rec.add_argument("--agent", required=True)
@@ -202,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
             base_family=args.family,
             data_lineage=tuple(x.strip() for x in args.data.split(",") if x.strip()),
             prompt_lineage=tuple(x.strip() for x in args.prompt.split(",") if x.strip()),
+            weight_hash=args.weight_hash,
+            tool_hash=args.tool_hash,
         )
         _, reset = eng.register(spec)
         if not args.dry_run:
@@ -212,6 +220,24 @@ def main(argv: list[str] | None = None) -> int:
             args.dry_run,
             args.quiet,
         )
+        return 0
+
+    if args.command == "load":
+        eng = _load_or_init_engine(args.db, use_demo_if_missing=False)
+        try:
+            results = register_manifests(eng, args.paths)
+        except ManifestError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
+        if not args.dry_run:
+            SQLiteTrustStore(args.db, workspace_root=Path.cwd()).save_engine(eng)
+        payload = {
+            "loaded": [
+                {"registered": spec.to_dict(), "version_reset_triggered": reset} for spec, reset in results
+            ],
+            "dry_run": args.dry_run,
+        }
+        _emit(json.dumps(payload, indent=2), args.output, args.dry_run, args.quiet)
         return 0
 
     if args.command == "record":

@@ -28,6 +28,8 @@ TOOLS = [
                 "base_family": {"type": "string"},
                 "data_lineage": {"type": "array", "items": {"type": "string"}},
                 "prompt_lineage": {"type": "array", "items": {"type": "string"}},
+                "weight_hash": {"type": "string"},
+                "tool_hash": {"type": "string"},
             },
             "required": ["agent_id", "agent_version", "tool_version", "base_family"],
         },
@@ -168,6 +170,8 @@ class TrustMCPServer:
                 base_family=args["base_family"],
                 data_lineage=tuple(args.get("data_lineage", [])),
                 prompt_lineage=tuple(args.get("prompt_lineage", [])),
+                weight_hash=args.get("weight_hash", ""),
+                tool_hash=args.get("tool_hash", ""),
             )
             _, reset = self.engine.register(spec)
             return {"registered": spec.to_dict(), "version_reset_triggered": reset}
